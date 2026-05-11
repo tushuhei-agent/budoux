@@ -172,6 +172,57 @@ describe('HTMLProcessor.applyToElement', () => {
   }
 });
 
+describe('HTMLProcessor consistency with shared results', () => {
+  // These tests are based on the shared JSON file.
+  // Because 'fs' and 'path' are not available in the browser context (vitest chromium),
+  // we hardcode the shared results here to ensure consistency across all ports.
+  const sharedTests = [
+    {
+      description: 'Simple text',
+      html: '今日は晴れです',
+      expected: '今日は\u200b晴れです',
+    },
+    {
+      description: 'With span (Inline)',
+      html: '今日<span>は</span>晴れです',
+      expected: '今日<span>は</span>\u200b晴れです',
+    },
+    {
+      description: 'With code (Skip)',
+      html: '今日<code>は</code>晴れです',
+      expected: '今\u200b日<code>は</code>\u200b晴れです',
+    },
+    {
+      description: 'With nested skip',
+      html: 'abc<code>def</code>ghi',
+      expected: 'abc<code>def</code>ghi',
+    },
+    {
+      description: 'Void tag',
+      html: '今日<img>晴れです',
+      expected: '今\u200b日<img>\u200b晴れです',
+    },
+    {
+      description: 'Multiple chunks across tags',
+      html: '今日は<b>晴れ</b>です',
+      expected: '今日は<b>\u200b晴れ</b>です',
+    },
+  ];
+
+  for (const testCase of sharedTests) {
+    it(testCase.description, () => {
+      const document = createDocument();
+      const div = document.createElement('div');
+      setInnerHtml(div, testCase.html);
+      const processor = new MockHTMLProcessorBase();
+      processor.applyToElement(div);
+
+      const resultInner = div.innerHTML;
+      expect(resultInner).toBe(testCase.expected);
+    });
+  }
+});
+
 describe('HTMLProcessor.applyToElement.separator.node', () => {
   it('should clone separator element deeply', () => {
     const doc = createDocument();
